@@ -15,8 +15,10 @@
 pub mod ast;
 pub mod diagnostic;
 pub mod lexer;
+pub mod ownership;
 pub mod parser;
 pub mod source;
+pub mod types;
 
 pub use diagnostic::{Diagnostic, Diagnostics};
 pub use source::{FileId, Position, Severity, Span};

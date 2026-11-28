@@ -11,8 +11,21 @@ A Lean-inspired mini language with linear ownership, refinement types +
 - Plain binary + library crate at the workspace root: `Cargo.toml`, `src/`,
   `tests/`, `examples/`.
 - Modules: `lexer`, `ast`, `parser`, `diagnostic`, `source` (Milestone 1);
-  Milestone 2 adds `types` + `ownership`, Milestone 3 `verifier`, Milestone 4
-  `bytecode`, `compiler`, `vm` and the full CLI (`run`/`check`/`disasm`).
+  `types`, `ownership` (Milestone 2); Milestone 3 adds `verifier`, Milestone 4
+  `bytecode`, `compiler`, `vm` and the `run`/`disasm` CLI commands.
+- The `check` pipeline is: parse -> `Signatures::collect` ->
+  `types::check_calls` -> `ownership::check`. Keep new passes out of `main.rs`
+  by extending that list in one place.
+- Ownership rules: `Int`/`Bool` are Copy (refinements keep the base class),
+  `Array<T>` is Move. Declarations and shadowing are per-scope
+  (`Environment::lookup_current_scope`); joins use `Environment::join`, where
+  moved wins over initialised. Branches that always return do not constrain the
+  join. `while` bodies are checked twice so second-iteration moves are caught.
+- Type errors are reported by the ownership pass (`E0305`-`E0309`) because it
+  already infers every operand; `types::check_calls` only reports unknown
+  functions and arity, so nothing is reported twice.
+- When a subexpression fails to type it returns `Type::Error`; never report a
+  follow-on type error for `Type::Error` or users get cascades.
 - Toolchain: Rust stable at `~/.cargo/bin` (sourced from `~/.bashrc` and
   `~/.profile`); clippy and rustfmt components installed.
 - **Z3 setup matters.** The bundled/vendored build needs > 2 GB and gets OOM

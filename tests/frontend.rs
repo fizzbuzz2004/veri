@@ -113,7 +113,7 @@ fn cli_check_succeeds_on_the_spec_example() {
         String::from_utf8_lossy(&output.stderr)
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("parsed 3 functions"), "{stdout}");
+    assert!(stdout.contains("checked 3 functions"), "{stdout}");
 }
 
 #[test]
