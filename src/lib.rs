@@ -19,6 +19,7 @@ pub mod ownership;
 pub mod parser;
 pub mod source;
 pub mod types;
+pub mod verifier;
 
 pub use diagnostic::{Diagnostic, Diagnostics};
 pub use source::{FileId, Position, Severity, Span};

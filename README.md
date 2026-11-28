@@ -29,7 +29,7 @@ fn main() -> Int {
 | --- | --- | --- |
 | 1 | Lexer, AST, parser, diagnostics | done |
 | 2 | Ownership / move checker | done |
-| 3 | Z3 refinement and contract verifier | pending |
+| 3 | Z3 refinement and contract verifier | done |
 | 4 | Bytecode compiler, register VM, CLI | pending |
 
 ## Language
@@ -58,6 +58,43 @@ it is usable on every path that reaches the join, so a branch that always
 because it may run twice, and assigning a fresh value to a moved binding makes
 it usable again.
 
+## Verification
+
+Every obligation is checked by asserting its negation in Z3: `unsat` means the
+obligation holds on every path that reaches it, `sat` produces a concrete
+counterexample in the diagnostic.
+
+```text
+fn risky(a: Int, b: Int) -> Int {
+    return a / b;
+}
+```
+
+```text
+error[E0401]: the divisor of `/` may be zero
+  note: counterexample: b = 0
+```
+
+Proved automatically:
+
+| Obligation | Code |
+| --- | --- |
+| divisor of `/` or `%` is non-zero | `E0401` |
+| `0 <= i < len(a)` for `a[i]` | `E0402` |
+| callee `requires` at a call site | `E0403` |
+| argument matches its parameter refinement | `E0404` |
+| `ensures` on every `return` | `E0405` |
+| returned value matches the return refinement | `E0406` |
+
+`Int` is a mathematical integer here, so division truncates and `a / b * b == a`
+is *not* valid. An array is modelled by its length plus abstract element terms:
+bounds are exact, but element values are only known for array literals indexed
+by a constant. Branch guards are assumed inside each branch and dropped at the
+join, where anything the branches disagree about is havoced; `while` bodies are
+checked once under the guard and then havoced, since there are no invariants.
+Early `return`s mark the rest of a block unreachable, so `if x < 0 { return 0; }`
+correctly makes `x >= 0` available afterwards.
+
 ## Building
 
 The `z3` crate links the native solver. This workspace has Z3 4.13.4 installed
@@ -73,7 +110,7 @@ cargo run -- check examples/spec.veri
 ## Usage
 
 ```sh
-cargo run -- check <file>    # lex, parse, type-check calls, ownership
+cargo run -- check <file>    # lex, parse, type-check, ownership, verify
 ```
 
 ## Layout
@@ -85,11 +122,13 @@ cargo run -- check <file>    # lex, parse, type-check calls, ownership
 | `src/parser.rs` | recursive descent with a Pratt expression core |
 | `src/types.rs` | signatures and expression type inference |
 | `src/ownership.rs` | linear ownership / move checker |
+| `src/verifier.rs` | refinement and contract verifier (Z3) |
 | `src/diagnostic.rs` | `ariadne` reports, stable error codes |
 | `src/source.rs` | spans, file ids, line/column mapping |
 | `examples/` | sample programs |
 | `tests/frontend.rs` | end-to-end front-end and CLI tests |
 | `tests/ownership.rs` | end-to-end move checker tests |
+| `tests/verification.rs` | end-to-end verifier and counterexample tests |
 
 ## Error codes
 
@@ -114,3 +153,9 @@ cargo run -- check <file>    # lex, parse, type-check calls, ownership
 | `E0307` | return type mismatch |
 | `E0308` | assignment type mismatch |
 | `E0309` | operand type mismatch |
+| `E0401` | divisor may be zero |
+| `E0402` | index may be out of bounds |
+| `E0403` | `requires` may not hold at a call |
+| `E0404` | argument may not satisfy its refinement |
+| `E0405` | `ensures` may not hold |
+| `E0406` | returned value may not satisfy its refinement |

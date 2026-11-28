@@ -23,7 +23,3 @@ z3 = { version = "0.25" }
 [profile.release]
 opt-level = 2
 
-# `z3` is linked from Milestone 1 so the native solver dependency is verified
-# early, but the verifier only starts using it in Milestone 3.
-[lints.cargo]
-unused_dependencies = "allow"

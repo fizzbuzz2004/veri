@@ -5,6 +5,7 @@ use clap::{Parser as ClapParser, Subcommand};
 use veri::ownership;
 use veri::source::FileId;
 use veri::types::{self, Signatures};
+use veri::verifier;
 
 #[derive(ClapParser)]
 #[command(name = "veri", version, about = "Veri: a tiny verified language")]
@@ -48,19 +49,29 @@ fn check(path: &PathBuf) -> ExitCode {
     diagnostics.extend(types::check_calls(&program, &signatures));
     diagnostics.extend(ownership::check(&program, &signatures).diagnostics);
 
+    // Verification only makes sense once the program is well typed and
+    // ownership-checked; otherwise every unbound name would become an
+    // unprovable obligation and bury the real errors in noise.
     if diagnostics.iter().any(|d| d.is_error()) {
         return report(&file, &text, &diagnostics);
     }
 
+    let verification = verifier::verify(&program, &signatures);
+    if !verification.is_ok() {
+        return report(&file, &text, &verification.diagnostics);
+    }
+
     println!(
-        "{}: checked {} function{}",
+        "{}: checked {} function{}, {} obligation{} proved",
         path.display(),
         program.functions.len(),
         if program.functions.len() == 1 {
             ""
         } else {
             "s"
-        }
+        },
+        verification.proven,
+        if verification.proven == 1 { "" } else { "s" }
     );
     ExitCode::SUCCESS
 }

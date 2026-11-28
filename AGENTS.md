@@ -14,8 +14,10 @@ A Lean-inspired mini language with linear ownership, refinement types +
   `types`, `ownership` (Milestone 2); Milestone 3 adds `verifier`, Milestone 4
   `bytecode`, `compiler`, `vm` and the `run`/`disasm` CLI commands.
 - The `check` pipeline is: parse -> `Signatures::collect` ->
-  `types::check_calls` -> `ownership::check`. Keep new passes out of `main.rs`
-  by extending that list in one place.
+  `types::check_calls` -> `ownership::check` -> `verifier::verify`. Keep new
+  passes out of `main.rs` by extending that list in one place. Verification only
+  runs once the earlier passes are error-free, so unbound names never turn into
+  a wall of unprovable obligations.
 - Ownership rules: `Int`/`Bool` are Copy (refinements keep the base class),
   `Array<T>` is Move. Declarations and shadowing are per-scope
   (`Environment::lookup_current_scope`); joins use `Environment::join`, where
@@ -35,9 +37,20 @@ A Lean-inspired mini language with linear ownership, refinement types +
   the loader and linker find 4.13.4. `z3 = { version = "0.25" }` (no features).
 - Diagnostics use stable codes: `E000x` lexer, `E010x` parser, `E020x` types,
   `E030x` ownership, `E04xx` verifier. Add new codes to the README table.
-- `[lints.cargo] unused_dependencies = "allow"` exists because `z3` is linked
-  from Milestone 1 (to verify the native dependency early) but first used in
-  Milestone 3. Remove it once the verifier uses `z3`.
+- Verifier model (Milestone 3): every obligation is proved by asserting its
+  negation, so `unsat` = proved, `sat` = counterexample from the model
+  (`E0401`-`E0406`). `Int` is a mathematical integer: division truncates, so
+  `a / b * b == a` is not a valid postcondition. Arrays are length + abstract
+  element terms, except literals indexed by a constant. Branch guards are
+  assumed inside each branch, dropped at the join, and anything the branches
+  disagree about is havoced. `while` is one guarded iteration then havoc (no
+  invariants). `Flow` tracks whether a block returns so early returns make the
+  rest of the block unreachable — without that, `if x < 0 { return 0; }` gave
+  false positives. Anything outside the fragment becomes a fresh constant, so
+  it fails loudly instead of passing silently.
+- `z3` 0.25 uses a thread-local context: `Int::new_const`, `Int::from_i64`,
+  `Bool::from_bool`, `Solver::new()`, `model.eval(&term, true)` (completion, so
+  unconstrained values still print concrete numbers).
 - Checks before finishing work: `cargo test`, `cargo clippy --all-targets --
   -D warnings`, `cargo fmt --check`.
 - Example programs live in `examples/*.veri`; `examples/spec.veri` is the

@@ -1,0 +1,49 @@
+// Contracts and refinements that the verifier discharges on its own.
+//
+// These are the positive cases: every function here should be accepted, so
+// `veri check examples/verified.veri` proves all of them.
+
+fn half(a: Int, b: { x: Int | x != 0 }) -> Int {
+    return a / b;
+}
+
+fn divide(a: Int, b: Int) -> Int
+    requires b != 0
+    ensures result == a / b
+{
+    return a / b;
+}
+
+fn clamp(x: Int) -> { r: Int | r >= 0 } {
+    if x < 0 {
+        return 0;
+    }
+    return x;
+}
+
+// The guard rules out zero, so the division is safe without a contract.
+fn inverse_percent(x: Int) -> Int {
+    if x == 0 {
+        return 0;
+    }
+    return 100 / x;
+}
+
+fn head_or_zero(arr: Array<Int>) -> Int
+    requires len(arr) > 0
+{
+    return arr[0];
+}
+
+fn triple(x: Int) -> Int
+    ensures result == x * 3
+{
+    let y = x + x;
+    return y + x;
+}
+
+fn main() -> Int {
+    let nums = [10, 20, 30];
+    let bounded = clamp(7) + head_or_zero(nums);
+    return half(bounded, 2) + divide(triple(1), 1) + inverse_percent(4);
+}
