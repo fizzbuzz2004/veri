@@ -30,7 +30,7 @@ fn main() -> Int {
 | 1 | Lexer, AST, parser, diagnostics | done |
 | 2 | Ownership / move checker | done |
 | 3 | Z3 refinement and contract verifier | done |
-| 4 | Bytecode compiler, register VM, CLI | pending |
+| 4 | Bytecode compiler, register VM, CLI | done |
 
 ## Language
 
@@ -110,8 +110,48 @@ cargo run -- check examples/spec.veri
 ## Usage
 
 ```sh
-cargo run -- check <file>    # lex, parse, type-check, ownership, verify
+cargo run -- check  <file>   # lex, parse, type-check, ownership, verify
+cargo run -- run    <file>   # the above, then compile and execute `main`
+cargo run -- disasm <file>   # the above, then print the bytecode
 ```
+
+`run` and `disasm` share the whole front half with `check`, so neither can
+execute a program that `check` would reject. `run` prints `main`'s result and
+exits 0 on success.
+
+## Bytecode and the VM
+
+The compiler lowers the verified AST to a register machine: each function owns a
+flat window of registers and instructions name their operands, so the VM keeps
+no operand stack. A frame is one `Vec<Value>` plus a program counter.
+
+```text
+fn safe_div (2 args, 2 registers)
+     0  div        r0, r0, r1
+     1  ret        r0
+```
+
+| Stage | Responsibility |
+| --- | --- |
+| `compiler` | expression lowering, register allocation, label patching |
+| `bytecode` | instruction set, function/program containers, disassembly |
+| `vm` | frame stack, execution loop, values |
+
+Two allocation rules matter and are both covered by tests:
+
+- **Temporaries are reused.** Freed registers go back to a pool, so a long
+  sequence of statements stays inside a handful of registers.
+- **Locals are pinned.** Parameters and `let` bindings never return to the pool,
+  so an expression like `n > 0` cannot overwrite `n`.
+
+Nested calls do not consume host stack: `Call` pushes a frame and `Ret` pops one
+inside a single loop, bounded by `MAX_DEPTH` and a step limit. That keeps
+`fact(6)` correct and stops a runaway loop from hanging the process.
+
+**No runtime bounds or zero-divisor checks on the verified path.** The verifier
+already proved every index in bounds and every divisor non-zero, so the VM does
+not pay for those tests. It stays total anyway: a hand-built program that
+divides by zero or reads out of bounds gets a `VmError`, never a panic.
 
 ## Layout
 
@@ -123,12 +163,16 @@ cargo run -- check <file>    # lex, parse, type-check, ownership, verify
 | `src/types.rs` | signatures and expression type inference |
 | `src/ownership.rs` | linear ownership / move checker |
 | `src/verifier.rs` | refinement and contract verifier (Z3) |
+| `src/bytecode.rs` | register instruction set and disassembly |
+| `src/compiler.rs` | AST -> bytecode, register allocation |
+| `src/vm.rs` | register-based virtual machine |
 | `src/diagnostic.rs` | `ariadne` reports, stable error codes |
 | `src/source.rs` | spans, file ids, line/column mapping |
 | `examples/` | sample programs |
 | `tests/frontend.rs` | end-to-end front-end and CLI tests |
 | `tests/ownership.rs` | end-to-end move checker tests |
 | `tests/verification.rs` | end-to-end verifier and counterexample tests |
+| `tests/execution.rs` | compiler, VM and `run` / `disasm` tests |
 
 ## Error codes
 

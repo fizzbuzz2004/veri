@@ -1,5 +1,5 @@
 // The example from the language specification.
-// `check` proves it safe; `run` evaluates `main` to 5.
+// `check` proves it safe; `run` evaluates `main` to 10.
 
 fn safe_div(a: Int, b: { x: Int | x != 0 }) -> Int {
     return a / b;

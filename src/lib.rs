@@ -13,6 +13,8 @@
 //! `ariadne`.
 
 pub mod ast;
+pub mod bytecode;
+pub mod compiler;
 pub mod diagnostic;
 pub mod lexer;
 pub mod ownership;
@@ -20,6 +22,7 @@ pub mod parser;
 pub mod source;
 pub mod types;
 pub mod verifier;
+pub mod vm;
 
 pub use diagnostic::{Diagnostic, Diagnostics};
 pub use source::{FileId, Position, Severity, Span};
