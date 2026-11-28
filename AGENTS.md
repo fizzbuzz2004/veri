@@ -1,16 +1,31 @@
 # Project notes
 
-freecode reads this file before every change. Add anything it should always remember about this project.
+freecode reads this file before every change. Add anything it should always
+remember about this project.
 
-## Verified Mini-Language (Rust)
+## Verified Mini-Language: **Veri** (Rust)
 
-- Language name: **Veri** — Lean-inspired mini language: linear ownership (move-only `Array<Int>`),
-  refinement types + `requires`/`ensures` contracts discharged by Z3, register bytecode VM.
-- Crate is a plain binary crate at the workspace root (`Cargo.toml`, `src/`, `tests/`, `examples/`).
-- Modules: `lexer`, `ast`, `parser`, `types` (type checker), `ownership`, `verifier`, `bytecode`,
-  `compiler`, `vm`, `diagnostics`, `main` (CLI: `run`, `check`, `disasm`).
-- Toolchain: Rust stable installed via rustup at `~/.cargo/bin` (PATH needs `$HOME/.cargo/bin`).
-  System `libz3.so.4` exists but has no headers, so the `z3` crate builds its own bundled
-  libz3 via its `bundled` feature (`z3 = { version = "0.12", features = ["bundled"] }`).
-- Builds/tests: `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt`.
-- Example programs live in `examples/*.veri`.
+A Lean-inspired mini language with linear ownership, refinement types +
+`requires`/`ensures` contracts discharged by Z3, and a register bytecode VM.
+
+- Plain binary + library crate at the workspace root: `Cargo.toml`, `src/`,
+  `tests/`, `examples/`.
+- Modules: `lexer`, `ast`, `parser`, `diagnostic`, `source` (Milestone 1);
+  Milestone 2 adds `types` + `ownership`, Milestone 3 `verifier`, Milestone 4
+  `bytecode`, `compiler`, `vm` and the full CLI (`run`/`check`/`disasm`).
+- Toolchain: Rust stable at `~/.cargo/bin` (sourced from `~/.bashrc` and
+  `~/.profile`); clippy and rustfmt components installed.
+- **Z3 setup matters.** The bundled/vendored build needs > 2 GB and gets OOM
+  killed on this VM. Z3 4.13.4 (official release, min supported by `z3-sys`) is
+  installed to `/usr/local` *and* copied to `/usr/lib/x86_64-linux-gnu` +
+  `/usr/include`, with the Debian `libz3-4`/`libz3-dev` 4.8 packages purged so
+  the loader and linker find 4.13.4. `z3 = { version = "0.25" }` (no features).
+- Diagnostics use stable codes: `E000x` lexer, `E010x` parser, `E020x` types,
+  `E030x` ownership, `E04xx` verifier. Add new codes to the README table.
+- `[lints.cargo] unused_dependencies = "allow"` exists because `z3` is linked
+  from Milestone 1 (to verify the native dependency early) but first used in
+  Milestone 3. Remove it once the verifier uses `z3`.
+- Checks before finishing work: `cargo test`, `cargo clippy --all-targets --
+  -D warnings`, `cargo fmt --check`.
+- Example programs live in `examples/*.veri`; `examples/spec.veri` is the
+  canonical target program from the specification and must always parse.

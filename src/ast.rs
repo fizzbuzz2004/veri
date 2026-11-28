@@ -415,7 +415,9 @@ pub struct Param {
 /// A contract clause attached to the function, in source order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ContractKind {
+    /// Precondition, evaluated on entry over the parameters.
     Requires,
+    /// Postcondition. The reserved name `result` refers to the return value.
     Ensures,
 }
 
