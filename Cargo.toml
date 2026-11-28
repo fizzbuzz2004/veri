@@ -1,0 +1,29 @@
+[package]
+name = "veri"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Veri: a tiny statically-verified language with linear ownership, refinement types and a register VM"
+license = "MIT"
+
+[lib]
+name = "veri"
+path = "src/lib.rs"
+
+[[bin]]
+name = "veri"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+ariadne = "0.6"
+# Milestone 3 uses the z3 solver; declared early so the native link is verified.
+z3 = { version = "0.25" }
+
+[profile.release]
+opt-level = 2
+
+# `z3` is linked from Milestone 1 so the native solver dependency is verified
+# early, but the verifier only starts using it in Milestone 3.
+[lints.cargo]
+unused_dependencies = "allow"

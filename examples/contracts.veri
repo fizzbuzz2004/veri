@@ -1,0 +1,13 @@
+// Contract handling: `requires` and `ensures` are parsed and attached to the
+// function, in source order.
+
+fn inc(x: { n: Int | n >= 0 }) -> Int
+    requires x < 100
+    ensures x >= 0
+{
+    return x + 1;
+}
+
+fn main() -> Int {
+    return inc(4);
+}

@@ -1,0 +1,18 @@
+// The example from the language specification.
+// `check` proves it safe; `run` evaluates `main` to 5.
+
+fn safe_div(a: Int, b: { x: Int | x != 0 }) -> Int {
+    return a / b;
+}
+
+fn get_element(arr: Array<Int>, idx: { i: Int | i >= 0 }) -> Int
+    requires idx < len(arr)
+{
+    return arr[idx];
+}
+
+fn main() -> Int {
+    let nums = [10, 20, 30];
+    let val = get_element(nums, 1);
+    return safe_div(val, 2);
+}

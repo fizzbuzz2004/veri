@@ -1,0 +1,20 @@
+// Loops, mutation and conditionals. The loop body only does arithmetic so the
+// verifier does not need loop invariants for it.
+
+fn abs_diff(a: Int, b: Int) -> Int {
+    if a > b {
+        return a - b;
+    }
+    return b - a;
+}
+
+fn main() -> Int {
+    let n = 40;
+    let total = 0;
+    let step = 1;
+    while n > 0 {
+        total = total + n;
+        n = n - step;
+    }
+    return abs_diff(total, 800);
+}
